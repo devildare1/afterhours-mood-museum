@@ -83,12 +83,14 @@ function Modal({
   close,
   wide = false,
   dark = false,
+  artwork = false,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
   dark?: boolean;
+  artwork?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef(close);
@@ -106,7 +108,7 @@ function Modal({
   return (
     <dialog
       ref={ref}
-      className={`modal ${wide ? "wide" : ""} ${dark ? "dark" : ""}`}
+      className={`modal ${wide ? "wide" : ""} ${dark ? "dark" : ""} ${artwork ? "artwork-modal" : ""}`}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
@@ -1104,49 +1106,62 @@ export default function Home() {
       </footer>
 
       {detail && (
-        <Modal title={detail.title} close={() => setDetail(null)} wide>
+        <Modal title={detail.title} close={() => setDetail(null)} wide artwork>
           <div className="detail-layout">
             <div className="detail-image">
               <img src={detail.image} alt={detail.title} />
             </div>
             <div className="detail-copy">
-              <p className="eyebrow">SOMETHING TO SIT WITH</p>
-              <h2>{detail.title}</h2>
-              <p className="detail-artist">
-                {detail.artist || "Artist unknown"}
-              </p>
-              <p className="detail-date">{detail.date}</p>
-              <p className="detail-medium">{detail.medium}</p>
-              <div className="detail-prompt">
-                <Sparkles size={20} />
-                <p>
-                  What did you notice first?
-                  <br />
-                  <em>Sometimes, that’s the whole story.</em>
+              <div
+                className="detail-info"
+                role="region"
+                aria-label="Artwork information"
+                tabIndex={0}
+              >
+                <p className="eyebrow">SOMETHING TO SIT WITH</p>
+                <h2
+                  className={`detail-title ${detail.title.length > 80 ? "is-long" : ""}`}
+                >
+                  {detail.title}
+                </h2>
+                <p className="detail-artist">
+                  {detail.artist || "Artist unknown"}
                 </p>
+                <p className="detail-date">{detail.date}</p>
+                <p className="detail-medium">{detail.medium}</p>
+                <div className="detail-prompt">
+                  <Sparkles size={20} />
+                  <p>
+                    What did you notice first?
+                    <br />
+                    <em>Sometimes, that’s the whole story.</em>
+                  </p>
+                </div>
               </div>
-              <button
-                className="button button-dark"
-                onClick={() => beginSave(detail)}
-              >
-                <Bookmark size={17} />
-                Save to a room
-              </button>
-              <button
-                className="button button-outline"
-                onClick={() => beginFocus(detail)}
-              >
-                <Clock3 size={17} />
-                Spend a minute here
-              </button>
-              <a
-                className="source-link"
-                href={detail.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                See the original at The Met
-              </a>
+              <div className="detail-actions">
+                <button
+                  className="button button-dark"
+                  onClick={() => beginSave(detail)}
+                >
+                  <Bookmark size={17} />
+                  Save to a room
+                </button>
+                <button
+                  className="button button-outline"
+                  onClick={() => beginFocus(detail)}
+                >
+                  <Clock3 size={17} />
+                  Spend a minute here
+                </button>
+                <a
+                  className="source-link"
+                  href={detail.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  See the original at The Met
+                </a>
+              </div>
             </div>
           </div>
         </Modal>
