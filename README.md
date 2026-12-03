@@ -2,6 +2,8 @@
 
 **A museum for your moods.**
 
+[Open the live demo](https://afterhours-mood-museum-nov14.heroh4364.chatgpt.site)
+
 Afterhours turns art discovery into a personal ritual. Find a work that matches your mood, spend a quiet minute looking, then place it in a room with a note about what it means to you. The result is a small, private museum that grows with you.
 
 ## What you can do
@@ -79,7 +81,7 @@ worker/              Production Worker entry point
 
 ## Hosting and submission
 
-The project is prepared for Sites hosting with the `DB` D1 binding. Sites provisions the hosted database and applies migrations during deployment. The initial hosted site is **owner-private**: a deployed URL by itself does not give an evaluator permission to view it. Use the complete source ZIP for a local demonstration unless visitor access is configured separately.
+The project is prepared for Sites hosting with the `DB` D1 binding. Sites provisions the hosted database and applies migrations during deployment. The hosted site is **public**: anyone with the link can browse. Visitors sign in with their own ChatGPT account to create private rooms and notes.
 
 GitHub Pages alone cannot run the Worker or SQLite backend. A public portfolio version can use a separate backend or Cloudflare Workers, but a standalone deployment must replace the Sites-managed identity integration with a configured OAuth provider. Do not trust browser-supplied identity headers on an unprotected server.
 
