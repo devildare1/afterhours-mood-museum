@@ -29,6 +29,6 @@ The local development sign-in is explicitly a test simulation; the deployed vers
 - **Source:** the accompanying `afterhours-source.zip`.
 - **Local setup:** follow [README.md](README.md); Node.js 22.13.0 or newer is required.
 - **Live project:** [Afterhours](https://afterhours-mood-museum-nov14.heroh4364.chatgpt.site). Public browsing; sign in with ChatGPT to save your own rooms and notes.
-- **Repository:** this project contains the complete application source; the accompanying ZIP is also a submission option.
+- **GitHub repository:** [devildare1/afterhours-mood-museum](https://github.com/devildare1/afterhours-mood-museum). The accompanying ZIP is also a submission option.
 
 The curated art is supplied by The Met's [Open Access program and Collection API](https://metmuseum.github.io/). Mood groupings and reflections are original editorial features of this app.

@@ -2,7 +2,7 @@
 
 **A museum for your moods.**
 
-[Open the live demo](https://afterhours-mood-museum-nov14.heroh4364.chatgpt.site)
+[Open the live demo](https://afterhours-mood-museum-nov14.heroh4364.chatgpt.site) · [GitHub repository](https://github.com/devildare1/afterhours-mood-museum)
 
 Afterhours turns art discovery into a personal ritual. Find a work that matches your mood, spend a quiet minute looking, then place it in a room with a note about what it means to you. The result is a small, private museum that grows with you.
 
