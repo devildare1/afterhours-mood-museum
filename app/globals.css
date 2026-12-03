@@ -1122,6 +1122,10 @@ footer > button > span {
   color: #889957;
 }
 .modal {
+  /* Restore native dialog centering after the CSS reset clears margins. */
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   border: 0;
   background: var(--paper);
   color: var(--ink);
