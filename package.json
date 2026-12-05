@@ -15,7 +15,8 @@
     "check": "tsc --noEmit",
     "test:smoke": "node tests/smoke.mjs",
     "db:migrate": "node scripts/migrate-local.mjs",
-    "setup": "npm run build && npm run db:migrate"
+    "setup": "npm run build && npm run db:migrate",
+    "test:personal": "node tests/personal-features.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

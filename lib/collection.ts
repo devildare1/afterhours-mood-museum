@@ -7,6 +7,8 @@
  * Mood tags are Afterhours editorial interpretations, not museum metadata.
  */
 export type Artwork = {
+  id?: string;
+  source?: "met" | "personal";
   objectId: number;
   title: string;
   artist: string;

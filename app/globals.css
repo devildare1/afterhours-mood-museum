@@ -2515,3 +2515,133 @@ footer > div > span,
     padding: 14px 0;
   }
 }
+.add-mood {
+  border-style: dashed;
+  color: #526540;
+  background: transparent;
+}
+.add-mood:hover {
+  background: #e6eadb;
+}
+.rooms-tools {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.field-help {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-top: 14px;
+}
+.modal .file-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 1px dashed #a8b593;
+  border-radius: 5px;
+  background: #edf0e5;
+  padding: 25px 15px;
+  overflow: hidden;
+  text-align: center;
+  cursor: pointer;
+}
+.file-picker strong {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.file-picker span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.file-picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.file-picker:focus-within {
+  outline: 2px solid #8c9d60;
+  outline-offset: 3px;
+}
+.upload-preview {
+  background: #e6eadb;
+  padding: 12px;
+  border-radius: 4px;
+  margin-top: 15px;
+}
+.upload-preview img {
+  height: 200px;
+  object-fit: contain;
+}
+.upload-preview > span {
+  font-size: 0.75rem;
+  color: var(--muted);
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.form-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.personal-source {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.room-actions {
+  flex-wrap: wrap;
+}
+.room-detail-heading > div:first-child {
+  min-width: 0;
+}
+.room-detail-heading .room-actions {
+  max-width: 45%;
+  justify-content: flex-end;
+}
+.room-actions .button {
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  .room-detail-heading {
+    flex-wrap: wrap;
+  }
+  .room-detail-heading .room-actions {
+    max-width: 100%;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 580px) {
+  .rooms-tools {
+    width: 100%;
+    gap: 10px;
+  }
+  .rooms-tools .button {
+    font-size: 0.8125rem;
+    padding: 13px 15px;
+  }
+  .form-columns {
+    grid-template-columns: 1fr;
+  }
+  .upload-preview img {
+    height: 170px;
+  }
+}
+
+.mood-pill {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.room-mood {
+  overflow-wrap: anywhere;
+}

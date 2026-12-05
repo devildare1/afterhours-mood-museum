@@ -1,3 +1,4 @@
+import { removeUnusedFiles } from "../../_lib/uploads";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { rooms, savedArtworks } from "@/db/schema";
@@ -43,9 +44,16 @@ export async function DELETE(request: Request, context: Context) {
     assertSameOrigin(request);
     const { id } = await context.params;
     await ownedRoom(id, user.userId);
+    const files = await getDb()
+      .select({ fileId: savedArtworks.fileId })
+      .from(savedArtworks)
+      .where(eq(savedArtworks.roomId, id));
     await getDb()
       .delete(rooms)
       .where(and(eq(rooms.id, id), eq(rooms.userId, user.userId)));
+    await removeUnusedFiles(
+      files.flatMap((row) => (row.fileId ? [row.fileId] : [])),
+    );
     return json({ success: true });
   } catch (error) {
     return apiError(error);

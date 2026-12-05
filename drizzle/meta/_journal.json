@@ -8,6 +8,13 @@
       "when": 1795660996051,
       "tag": "0000_stormy_black_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796268362637,
+      "tag": "0001_sticky_payback",
+      "breakpoints": true
     }
   ]
 }

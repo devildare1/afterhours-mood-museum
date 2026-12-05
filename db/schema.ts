@@ -26,7 +26,10 @@ export const savedArtworks = sqliteTable(
     roomId: text("room_id")
       .notNull()
       .references(() => rooms.id, { onDelete: "cascade" }),
+    // Met IDs are positive; private uploads receive a stable negative identifier.
     objectId: integer("object_id").notNull(),
+    source: text("source").notNull().default("met"),
+    fileId: text("file_id"),
     title: text("title").notNull(),
     artist: text("artist").notNull(),
     date: text("date").notNull(),
@@ -42,5 +45,20 @@ export const savedArtworks = sqliteTable(
       table.roomId,
       table.objectId,
     ),
+  ],
+);
+
+export const customMoods = sqliteTable(
+  "custom_moods",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull(),
+    baseMood: text("base_mood").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("custom_moods_user_name_idx").on(table.userId, table.nameKey),
   ],
 );

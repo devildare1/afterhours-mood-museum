@@ -1,6 +1,6 @@
 # Afterhours — A museum for your moods
 
-Afterhours is a full-stack art discovery app with a personal twist: visitors collect art by how it makes them feel. Instead of a conventional favorites list, each user curates named rooms, saves real museum works, and adds private curator notes. A slow-looking experience encourages visitors to spend a full minute with a piece.
+Afterhours is a full-stack art discovery app with a personal twist: visitors collect art by how it makes them feel. Instead of a conventional favorites list, each user curates named rooms, saves real museum works, and adds private curator notes. A slow-looking experience encourages visitors to spend a full minute with a piece. Users can also create custom moods and upload their own artwork into private rooms.
 
 ## Assignment requirements
 
@@ -22,7 +22,8 @@ The local development sign-in is explicitly a test simulation; the deployed vers
 3. Start a slow-looking session and explore the reflection prompt.
 4. Sign in, create a room with a name and description, and save a work into it.
 5. Add a curator note, reload the page, and reopen the room to demonstrate database persistence.
-6. Edit the note or room details, remove a work, and delete the room to demonstrate the remaining backend operations.
+6. Add a custom mood, create a room with that mood, and upload a JPG, PNG, or WebP image. Reload to demonstrate persistent custom data.
+7. Edit the note or room details, remove a work, and delete the room to demonstrate the remaining backend operations.
 
 ## Deliverables and access
 

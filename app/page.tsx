@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ImagePlus,
   Bookmark,
   Check,
   ChevronDown,
@@ -32,6 +33,13 @@ import {
 } from "lucide-react";
 import { collection, featuredArtwork, type Artwork } from "@/lib/collection";
 
+import {
+  MoodForm,
+  PersonalArtworkForm,
+  type CustomMood,
+  type PersonalForm,
+} from "@/components/personal-tools";
+
 type SavedArtwork = Artwork & { id: string; note: string; addedAt: string };
 type Room = {
   id: string;
@@ -43,7 +51,7 @@ type Room = {
 };
 type User = { name: string; email: string };
 type View = "discover" | "rooms" | "about";
-const moods = ["Stillness", "Wanderlust", "Wonder", "Melancholy", "Joy"];
+const defaultMoods = ["Stillness", "Wanderlust", "Wonder", "Melancholy", "Joy"];
 const moodIcons = [Leaf, Waves, Sparkles, Moon, Sun];
 const moodLines: Record<string, string> = {
   Stillness: "A little space to exhale.",
@@ -183,7 +191,11 @@ function ArtCard({
           <h3>{art.title}</h3>
         </button>
         <p>{art.artist || "Artist unknown"}</p>
-        <span>{art.date}</span>
+        <span>
+          {[art.date, art.source === "personal" ? "Your art" : ""]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
       </div>
     </article>
   );
@@ -192,6 +204,13 @@ function ArtCard({
 export default function Home() {
   const [view, setView] = useState<View>("discover");
   const [mood, setMood] = useState("All moods");
+  const [customMoods, setCustomMoods] = useState<CustomMood[]>([]);
+  const [moodsError, setMoodsError] = useState("");
+  const [moodForm, setMoodForm] = useState<{
+    name: string;
+    baseMood: string;
+  } | null>(null);
+  const [personalForm, setPersonalForm] = useState<PersonalForm | null>(null);
   const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<Artwork[]>([]);
@@ -229,6 +248,13 @@ export default function Home() {
   const [toast, setToast] = useState("");
   const searchSeq = useRef(0);
   const activeRoom = rooms.find((r) => r.id === activeRoomId);
+  const moods = [
+    ...new Set([
+      ...defaultMoods,
+      ...customMoods.map((m) => m.name),
+      ...rooms.map((r) => r.mood),
+    ]),
+  ];
   const savedIds = new Set(
     rooms.flatMap((r) => r.artworks.map((a) => a.objectId)),
   );
@@ -245,13 +271,113 @@ export default function Home() {
       setRoomsLoading(false);
     }
   }
+  async function refreshMoods() {
+    setMoodsError("");
+    try {
+      const result = await api<{ moods: CustomMood[] }>("/api/moods");
+      setCustomMoods(result.moods);
+    } catch (e) {
+      setMoodsError((e as Error).message);
+    }
+  }
+  function beginMood() {
+    setFormError("");
+    if (!user) {
+      setAuthModal(true);
+      return;
+    }
+    setMoodForm({
+      name: "",
+      baseMood: defaultMoods.includes(mood) ? mood : "Stillness",
+    });
+  }
+  function beginPersonalArt() {
+    setFormError("");
+    if (!user) {
+      setAuthModal(true);
+      return;
+    }
+    setPersonalForm({
+      roomId: activeRoomId || rooms[0]?.id || "",
+      title: "",
+      artist: "",
+      date: "",
+      medium: "",
+      note: "",
+      file: null,
+    });
+  }
+  async function submitMood(e: FormEvent) {
+    e.preventDefault();
+    if (!moodForm) return;
+    setBusy(true);
+    setFormError("");
+    try {
+      const result = await api<{ mood: CustomMood }>(
+        "/api/moods",
+        "POST",
+        moodForm,
+      );
+      setCustomMoods((prev) => [...prev, result.mood]);
+      setRoomForm((prev) =>
+        prev ? { ...prev, mood: result.mood.name } : prev,
+      );
+      setMoodForm(null);
+      clearSearch();
+      setMood(result.mood.name);
+      setToast("A new mood, entirely yours.");
+    } catch (e) {
+      setFormError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submitPersonalArt(e: FormEvent) {
+    e.preventDefault();
+    if (!personalForm?.file) return;
+    setBusy(true);
+    setFormError("");
+    try {
+      if (personalForm.file.size > 5 * 1024 * 1024)
+        throw new Error("Choose an image smaller than 5 MB.");
+      const form = new FormData();
+      form.set("image", personalForm.file);
+      for (const key of ["title", "artist", "date", "medium", "note"] as const)
+        form.set(key, personalForm[key]);
+      const response = await fetch(
+        `/api/rooms/${personalForm.roomId}/personal-artworks`,
+        { method: "POST", body: form },
+      );
+      if (response.status === 413)
+        throw new Error("Choose an image smaller than 5 MB.");
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      if (!response.ok)
+        throw new Error(
+          data.error || "The image couldn’t be uploaded. Please try again.",
+        );
+      await refreshRooms();
+      setView("rooms");
+      setActiveRoomId(personalForm.roomId);
+      setPersonalForm(null);
+      setToast("Your art has found a home.");
+    } catch (e) {
+      setFormError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     let live = true;
     api<{ user: User | null }>("/api/me")
       .then((data) => {
         if (live) {
           setUser(data.user);
-          if (data.user) void refreshRooms();
+          if (data.user) {
+            void refreshRooms();
+            void refreshMoods();
+          }
         }
       })
       .catch(() => {
@@ -379,10 +505,12 @@ export default function Home() {
       );
       setRoomForm(null);
       setToast(roomForm.id ? "Room updated." : "A new room, just for you.");
-      if (!saveArt) {
+      if (!saveArt && !personalForm) {
         setView("rooms");
         setActiveRoomId(room.id);
-      } else setSelectedRoom(room.id);
+      } else if (personalForm)
+        setPersonalForm({ ...personalForm, roomId: room.id });
+      else setSelectedRoom(room.id);
     } catch (e) {
       setFormError((e as Error).message);
     } finally {
@@ -396,7 +524,9 @@ export default function Home() {
     setFormError("");
     try {
       await api(`/api/rooms/${selectedRoom}/artworks`, "POST", {
-        ...saveArt,
+        ...(saveArt.source === "personal"
+          ? { personalArtworkId: saveArt.id }
+          : saveArt),
         note,
       });
       await refreshRooms();
@@ -473,11 +603,28 @@ export default function Home() {
       setBusy(false);
     }
   }
+  const personalMap = new Map<number, Artwork>();
+  rooms.forEach((room) =>
+    room.artworks
+      .filter((a) => a.source === "personal")
+      .forEach((art) => {
+        const previous = personalMap.get(art.objectId);
+        personalMap.set(art.objectId, {
+          ...art,
+          moods: [...new Set([...(previous?.moods || []), room.mood])],
+        });
+      }),
+  );
+  const personalPieces = [...personalMap.values()];
+  const inspiredBy = customMoods.find((m) => m.name === mood)?.baseMood || mood;
   const displayed = searchTerm
     ? searchResults
     : mood === "All moods"
-      ? collection
-      : collection.filter((a) => a.moods.includes(mood));
+      ? [...personalPieces, ...collection]
+      : [
+          ...personalPieces.filter((a) => a.moods.includes(mood)),
+          ...collection.filter((a) => a.moods.includes(inspiredBy)),
+        ];
 
   return (
     <div className="site-shell">
@@ -690,7 +837,7 @@ export default function Home() {
                   All moods
                 </button>
                 {moods.map((m, i) => {
-                  const Icon = moodIcons[i];
+                  const Icon = moodIcons[i] || Flower2;
                   return (
                     <button
                       key={m}
@@ -705,7 +852,17 @@ export default function Home() {
                     </button>
                   );
                 })}
+                <button className="mood-pill add-mood" onClick={beginMood}>
+                  <Plus size={17} />
+                  Add a mood
+                </button>
               </div>
+              {moodsError && (
+                <div className="notice error" role="alert">
+                  <p>Your custom moods couldn’t be loaded.</p>
+                  <button onClick={() => void refreshMoods()}>Try again</button>
+                </div>
+              )}
               <div className="results-label">
                 <p>
                   {searchTerm ? (
@@ -717,7 +874,8 @@ export default function Home() {
                       A few things that might <em>move you.</em>
                     </>
                   ) : (
-                    moodLines[mood]
+                    moodLines[mood] ||
+                    `Your ${mood.toLowerCase()} mood, inspired by ${inspiredBy.toLowerCase()}.`
                   )}
                 </p>
                 <span>
@@ -832,6 +990,13 @@ export default function Home() {
                   </div>
                   <div className="room-actions">
                     <button
+                      className="button button-dark"
+                      onClick={beginPersonalArt}
+                    >
+                      <ImagePlus size={17} />
+                      Add your art
+                    </button>
+                    <button
                       className="button button-outline"
                       onClick={() => {
                         setFormError("");
@@ -932,10 +1097,19 @@ export default function Home() {
                       No right way to curate. Just follow what feels like you.
                     </p>
                   </div>
-                  <button className="button button-dark" onClick={beginRoom}>
-                    <Plus size={17} />
-                    Make a room
-                  </button>
+                  <div className="rooms-tools">
+                    <button
+                      className="button button-outline"
+                      onClick={beginPersonalArt}
+                    >
+                      <ImagePlus size={17} />
+                      Add your art
+                    </button>
+                    <button className="button button-dark" onClick={beginRoom}>
+                      <Plus size={17} />
+                      Make a room
+                    </button>
+                  </div>
                 </div>
                 {!user && !authLoading ? (
                   <div className="empty-state room-empty">
@@ -1096,9 +1270,9 @@ export default function Home() {
           <span>A little art. A little more you.</span>
         </div>
         <p>
-          Art courtesy of The Metropolitan Museum of Art.
+          Museum art courtesy of The Metropolitan Museum of Art.
           <br />
-          Public-domain works. Personal interpretations.
+          Personal uploads belong to their creators.
         </p>
         <button onClick={() => navigate("about")}>
           Stay a little curious <span aria-hidden="true">✳</span>
@@ -1153,14 +1327,20 @@ export default function Home() {
                   <Clock3 size={17} />
                   Spend a minute here
                 </button>
-                <a
-                  className="source-link"
-                  href={detail.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  See the original at The Met
-                </a>
+                {detail.source === "personal" ? (
+                  <p className="personal-source">
+                    Your artwork · Private to you
+                  </p>
+                ) : (
+                  <a
+                    className="source-link"
+                    href={detail.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    See the original at The Met
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -1253,7 +1433,42 @@ export default function Home() {
           )}
         </Modal>
       )}
-      {roomForm && (
+      {moodForm && (
+        <Modal
+          title="Add a mood"
+          close={() => {
+            if (!busy) setMoodForm(null);
+          }}
+        >
+          <MoodForm
+            value={moodForm}
+            onChange={setMoodForm}
+            submit={(e) => void submitMood(e)}
+            busy={busy}
+            error={formError}
+            defaults={defaultMoods}
+          />
+        </Modal>
+      )}
+      {personalForm && !roomForm && (
+        <Modal
+          title="Add your own artwork"
+          close={() => {
+            if (!busy) setPersonalForm(null);
+          }}
+        >
+          <PersonalArtworkForm
+            value={personalForm}
+            onChange={setPersonalForm}
+            submit={(e) => void submitPersonalArt(e)}
+            busy={busy}
+            error={formError}
+            rooms={rooms}
+            createRoom={beginRoom}
+          />
+        </Modal>
+      )}
+      {roomForm && !moodForm && (
         <Modal
           title={roomForm.id ? "Edit room" : "Make a room"}
           close={() => {
@@ -1313,6 +1528,10 @@ export default function Home() {
               </select>
               <ChevronDown size={17} />
             </div>
+            <button type="button" className="text-button" onClick={beginMood}>
+              <Plus size={14} />
+              Add a mood of your own
+            </button>
             {formError && (
               <p className="form-error" role="alert">
                 {formError}

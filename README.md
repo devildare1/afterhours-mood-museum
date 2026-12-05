@@ -9,12 +9,14 @@ Afterhours turns art discovery into a personal ritual. Find a work that matches 
 ## What you can do
 
 - Explore a curated collection of real, public-domain art from The Metropolitan Museum of Art.
-- Follow five moods: Stillness, Wanderlust, Wonder, Melancholy, and Joy.
+- Follow five starting moods, or add your own private custom moods inspired by them.
 - Search The Met's live collection by artist, title, or subject.
 - Open artwork details and visit the museum's original record.
 - Use the 60-second slow-looking experience to spend more time with a piece.
 - Sign in, create personal rooms, save artwork, and write curator notes.
 - Edit room details and notes, remove individual works, or delete a room.
+- Upload your own JPG, PNG, or WebP artwork (up to 5 MB) into a private room.
+- Collect an uploaded piece into multiple rooms; its image stays available until its last copy is removed.
 
 ## Stack
 
@@ -26,7 +28,7 @@ Afterhours turns art discovery into a personal ritual. Find a work that matches 
 | Hosted login | Platform-managed Sign in with ChatGPT (OAuth)               |
 | External API | The Met Collection API                                      |
 
-The backend stores rooms, saved artwork, and notes. Every room belongs to the authenticated user's stable ID; the API checks ownership before reading or changing it. Authentication is handled by the hosting platform, so this application does not collect or store passwords.
+The backend stores rooms, saved artwork, notes, and user-owned custom moods. Private uploaded images live in Cloudflare R2 and are served through an authenticated ownership check. Every room belongs to the authenticated user's stable ID; the API checks ownership before reading or changing it. Authentication is handled by the hosting platform, so this application does not collect or store passwords.
 
 ## Run locally
 
@@ -81,7 +83,7 @@ worker/              Production Worker entry point
 
 ## Hosting and submission
 
-The project is prepared for Sites hosting with the `DB` D1 binding. Sites provisions the hosted database and applies migrations during deployment. The hosted site is **public**: anyone with the link can browse. Visitors sign in with their own ChatGPT account to create private rooms and notes.
+The project is prepared for Sites hosting with the `DB` D1 binding and `BUCKET` R2 binding. Sites provisions the hosted database and applies migrations during deployment. The hosted site is **public**: anyone with the link can browse. Visitors sign in with their own ChatGPT account to create private rooms and notes.
 
 GitHub Pages alone cannot run the Worker or SQLite backend. A public portfolio version can use a separate backend or Cloudflare Workers, but a standalone deployment must replace the Sites-managed identity integration with a configured OAuth provider. Do not trust browser-supplied identity headers on an unprotected server.
 
@@ -95,10 +97,18 @@ The app uses the paginated `/public/collection/v1.1/search` endpoint for live se
 
 ## Verification
 
-TypeScript checking and the production build pass. The included smoke test exercises sign-in simulation, anonymous access rejection, forged-header rejection, validation, room and artwork CRUD, duplicate prevention, persisted notes, and live Met requests. It removes only the temporary room it creates. Run it while the local development server is running:
+TypeScript checking and the production build pass. The included 22-check smoke test exercises sign-in simulation, anonymous access rejection, forged-header rejection, validation, room and artwork CRUD, duplicate prevention, persisted notes, and live Met requests. The separate 20-check personal-feature suite covers custom moods, upload validation, private image access, multi-room copies, persistence, and cleanup. It removes only the temporary room it creates. Run it while the local development server is running:
 
 ```sh
 npm run test:smoke
 ```
 
 Bundled DM Sans and Instrument Serif fonts are distributed under the SIL Open Font License; license files are in `public/fonts/`.
+
+## Custom moods and personal artwork
+
+Use **Add a mood** in Discover or while making a room. Give the mood a name and select one of the five starting feelings to inspire museum recommendations. Your own artwork also appears when you select the mood of its room. Mood labels and uploads are private to your signed-in account.
+
+Use **Add your art** in My rooms or inside a room. Choose a JPG, PNG, or WebP image up to 5 MB, enter its title, and choose a room. Artist, date, medium, and a personal note are optional. You can collect the same upload into other rooms without uploading it again. Removing its last saved copy also removes the stored file. SVG and other active file formats are rejected.
+
+Run `npm run test:personal` against the running local development server to verify custom moods, upload validation, private image access, persistence, copying between rooms, and cleanup. The test deletes its own disposable fixtures. Run `npm run setup` after updating the project to apply pending local migrations and enable the local R2 binding.

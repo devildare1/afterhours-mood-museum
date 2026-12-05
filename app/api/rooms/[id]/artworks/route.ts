@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { savedArtworks } from "@/db/schema";
+import { rooms, savedArtworks } from "@/db/schema";
 import { apiError, authenticated, json, ownedRoom } from "../../../_lib/server";
 import { ApiError, parseArtwork, readBody } from "../../../_lib/validation";
 export const dynamic = "force-dynamic";
@@ -10,8 +10,37 @@ export async function POST(request: Request, context: Context) {
     const user = await authenticated();
     const { id } = await context.params;
     await ownedRoom(id, user.userId);
-    const data = parseArtwork(await readBody(request));
+    const body = await readBody(request);
     const db = getDb();
+    let data;
+    if (typeof body.personalArtworkId === "string") {
+      const [original] = await db
+        .select({ art: savedArtworks })
+        .from(savedArtworks)
+        .innerJoin(rooms, eq(rooms.id, savedArtworks.roomId))
+        .where(
+          and(
+            eq(savedArtworks.id, body.personalArtworkId),
+            eq(savedArtworks.source, "personal"),
+            eq(rooms.userId, user.userId),
+          ),
+        )
+        .limit(1);
+      if (!original)
+        throw new ApiError("This personal artwork could not be found.", 404);
+      const {
+        id: _id,
+        roomId: _room,
+        addedAt: _date,
+        ...fields
+      } = original.art;
+      data = {
+        ...fields,
+        note: typeof body.note === "string" ? body.note.trim() : "",
+      };
+      if (data.note.length > 2000)
+        throw new ApiError("A note can be at most 2000 characters.");
+    } else data = { ...parseArtwork(body), source: "met", fileId: null };
     const previous = await db
       .select()
       .from(savedArtworks)

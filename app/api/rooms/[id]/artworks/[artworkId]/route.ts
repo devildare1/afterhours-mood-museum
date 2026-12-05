@@ -1,3 +1,4 @@
+import { removeUnusedFiles } from "../../../../_lib/uploads";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { savedArtworks } from "@/db/schema";
@@ -42,9 +43,12 @@ export async function DELETE(request: Request, context: Context) {
     const deleted = await getDb()
       .delete(savedArtworks)
       .where(and(eq(savedArtworks.id, artworkId), eq(savedArtworks.roomId, id)))
-      .returning({ id: savedArtworks.id });
+      .returning({ id: savedArtworks.id, fileId: savedArtworks.fileId });
     if (!deleted.length)
       throw new ApiError("This artwork could not be found.", 404);
+    await removeUnusedFiles(
+      deleted.flatMap((row) => (row.fileId ? [row.fileId] : [])),
+    );
     return json({ success: true });
   } catch (error) {
     return apiError(error);
